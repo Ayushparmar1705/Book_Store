@@ -1,144 +1,342 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import { ArrowLeft, CheckCircle2 } from 'lucide-react';
+
 export default function Addbooks() {
-    const [categoryList, setCategoryList] = useState([]);
-    const [isbn10, setIsbn10] = useState("");
-    const [isbn13, setIsbn13] = useState("");
-    const [name, setName] = useState("");
-    const [category, setCategory] = useState("");
-    const [description, setDescription] = useState("");
-    const [price, setPrice] = useState("");
-    const [quantity, setQuantity] = useState("");
-    const [page, setPage] = useState("");
-    const [author, setAuthor] = useState("");
-    const [publisher, setPublisher] = useState("");
+  const navigate = useNavigate();
+  const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [error, setError] = useState('');
 
-    const [langauge, setLangauge] = useState("");
-    const [image, setImage] = useState("");
+  const [formData, setFormData] = useState({
+    name: '',
+    category: '',
+    author: '',
+    publisher: '',
+    price: '',
+    original_price: '',
+    quantity: '20',
+    pages: '320',
+    isbn10: '',
+    isbn13: '',
+    langauge: 'English',
+    description: '',
+    imageUrl: '',
+  });
+  const [fileImage, setFileImage] = useState(null);
 
-    useEffect(() => {
-        async function Getcategory() {
-            const URL = "http://localhost:8080/admin/listcategory";
-            try {
-                const data = await fetch(URL);
-                const result = await data.json();
-
-                console.log("List result = ", result);
-                setCategoryList(result);
-
-            }
-            catch {
-                console.log("Error");
-            }
+  useEffect(() => {
+    async function loadCategories() {
+      try {
+        const res = await fetch('http://localhost:8080/admin/listcategory');
+        if (res.ok) {
+          const data = await res.json();
+          setCategories(Array.isArray(data) ? data : []);
+          if (data.length > 0) {
+            setFormData((prev) => ({ ...prev, category: data[0].category_name }));
+          }
         }
-        Getcategory();
-    }, [])
-    async function AddBooks() {
-        const formData = new FormData();
-        formData.append("isbn10", isbn10);
-        formData.append("isbn13", isbn13);
-        formData.append("name", name);
-        formData.append("category", category);
-        formData.append("description", description);
-        formData.append("price", price);
-        formData.append("quantity", quantity);
-        formData.append("pages", page);
-        formData.append("author", author);
-        formData.append("publisher", publisher);
-        formData.append("langauge", langauge);
-        formData.append("image", image);
-
-        const URL = "http://localhost:8080/admin/addproduct";
-        try {
-            const data = await fetch(URL, {
-                method: "POST",
-                body: formData,
-            });
-            const result = await data.json();
-            if (data.ok) {
-                alert(result.message);
-            }
-            else {
-                alert(result.message);
-            }
-        }
-        catch {
-            console.log("Run time error");
-        }
-        console.log(category);
+      } catch (e) {
+        console.error('Category load error:', e);
+      }
     }
-    return (
-        <div>
+    loadCategories();
+  }, []);
 
-            <div className='w-[700px] bg-white shadow-lg mt-[10px] m-auto text-center max-[900px]:flex flex-col max-[900px]:w-[100%] '>
-                <h1>ADD BOOK</h1>
-                <form>
-                    <table className='m-auto text-left max-[900px]:w-[100%] '>
-                        <tbody>
+  const handleChange = (e) => {
+    setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
 
-                            <tr className='max-[900px]:flex flex-col'>
-                                <td className='p-[10px]'><label>Book Name</label></td>
-                                <td className='p-[10px]'><input required onChange={(e) => { setName(e.target.value) }} className='w-[250px] rounded-[10px] p-[10px] border-[2px] border-gray-300 focus:outline-none focus:border-fuchsia-500 focus:transition  duration-300 ease-in-out' type='text' placeholder='Enter book name' /></td>
-                            </tr>
-                            <tr className='max-[900px]:flex flex-col'>
-                                <td className='p-[10px]'><label>Book Category</label></td>
-                                <td className='p-[10px]'>
-                                    <select required onChange={(e) => { setCategory(e.target.value) }} className='w-[250px] rounded-[10px] p-[10px] border-[2px] focus:outline-none border-gray-300 focus:border-fuchsia-500 focus:transition  duration-300 ease-in-out' defaultValue="">
-                                        <option value="" disabled>Select Category</option>
-                                        {
-                                            categoryList.map((data, index) => (
-                                                <option key={index} value={data.category_name}>{data.category_name}</option>
-                                            ))
-                                        }
-                                    </select></td>
-                            </tr>
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setMsg('');
+    setError('');
 
-                            <tr className='max-[900px]:flex flex-col'>
-                                <td className='p-[10px]'><label>Book Description</label></td>
-                                <td className='p-[10px]'><textarea required onChange={(e) => { setDescription(e.target.value) }} className='w-[250px] rounded-[10px] p-[10px] border-gray-300 border-[2px] focus:outline-none focus:border-fuchsia-500 focus:transition  duration-300 ease-in-out' placeholder='Enter book description'></textarea></td>
-                            </tr>
-                            <tr className='max-[900px]:flex flex-col'>
-                                <td className='p-[10px]'><label>Book Price</label></td>
-                                <td className='p-[10px]'><input required onChange={(e) => { setPrice(e.target.value) }} min={0} className='w-[250px] rounded-[10px] p-[10px] border-[2px] border-gray-300 focus:outline-none focus:border-fuchsia-500 focus:transition  duration-300 ease-in-out' type='number' placeholder='Enter book price' /></td>
-                            </tr>
-                            <tr className='max-[900px]:flex flex-col'>
-                                <td className='p-[10px]'><label>Book Quantity</label></td>
-                                <td className='p-[10px]'><input required onChange={(e) => { setQuantity(e.target.value) }} min={0} max={200} className='w-[250px] rounded-[10px] border-gray-300 p-[10px] border-[2px] focus:outline-none focus:border-fuchsia-500 focus:transition  duration-300 ease-in-out' type='number' placeholder='Enter book quantity' /></td>
-                            </tr>
-                            <tr className='max-[900px]:flex flex-col'>
-                                <td className='p-[10px]'><label>Book Pages</label></td>
-                                <td className='p-[10px]'><input onChange={(e) => { setPage(e.target.value) }} className='w-[250px] rounded-[10px] p-[10px] border-[2px] border-gray-300 focus:outline-none focus:border-fuchsia-500 focus:transition  duration-300 ease-in-out' type='number' placeholder='Enter book pages' /></td>
-                            </tr>
-                            <tr className='max-[900px]:flex flex-col'>
-                                <td className='p-[10px]'><label>Book Author</label></td>
-                                <td className='p-[10px]'><input required onChange={(e) => { setAuthor(e.target.value) }} className='w-[250px] rounded-[10px] p-[10px] border-[2px] border-gray-300 focus:outline-none focus:border-fuchsia-500 focus:transition  duration-300 ease-in-out' type='text' placeholder='Enter book author' /></td>
-                            </tr>
-                            <tr className='max-[900px]:flex flex-col'>
-                                <td className='p-[10px]'><label>Book Publisher</label></td>
-                                <td className='p-[10px]'><input required onChange={(e) => { setPublisher(e.target.value) }} className='w-[250px] rounded-[10px] p-[10px] border-[2px] border-gray-300 focus:outline-none focus:border-fuchsia-500 focus:transition  duration-300 ease-in-out' type='text' placeholder='Enter book publisher' /></td>
-                            </tr>
-                            <tr className='max-[900px]:flex flex-col'>
-                                <td className='p-[10px]'><label>Book Isbn-10</label></td>
-                                <td className='p-[10px]'><input onChange={(e) => { setIsbn10(e.target.value) }} className='w-[250px] rounded-[10px] p-[10px] border-[2px] border-gray-300  focus:outline-none focus:border-fuchsia-500 focus:transition  duration-300 ease-in-out' type='text' placeholder='Enter book isbn-10' /></td>
-                            </tr>
-                            <tr className='max-[900px]:flex flex-col'>
-                                <td className='p-[10px]'><label>Book Isbn-13</label></td>
-                                <td className='p-[10px]'><input onChange={(e) => { setIsbn13(e.target.value) }} className='w-[250px] rounded-[10px] p-[10px] border-[2px] border-gray-300 focus:outline-none focus:border-fuchsia-500 focus:transition  duration-300 ease-in-out' type='text' placeholder='Enter book isbn-13' /></td>
-                            </tr>
-                            <tr className='max-[900px]:flex flex-col'>
-                                <td className='p-[10px]'><label>Publish Langauge</label></td>
-                                <td className='p-[10px]'><input required onChange={(e) => { setLangauge(e.target.value) }} className='w-[250px] rounded-[10px] p-[10px] border-[2px] border-gray-300 focus:outline-none focus:border-fuchsia-500 focus:transition  duration-300 ease-in-out' type='text' placeholder='Enter Book publish Langauge' /></td>
-                            </tr>
+    if (!formData.name || !formData.category || !formData.price || !formData.author) {
+      setError('Title, category, author, and price are required');
+      return;
+    }
 
-                            <tr className='max-[900px]:flex flex-col'>
-                                <td><label className='p-[10px]'>Book Image</label></td>
-                                <td><input required onChange={(e) => { setImage(e.target.files[0]) }} className='p-[10px]' type='file' ></input></td>
-                            </tr>
-                        </tbody>
-                    </table>
-                    <button onClick={AddBooks} className='w-[300px] bg-slate-300 text-black hover:bg-black hover:text-white rounded-[10px] p-[10px]' type='submit'>Add Book</button>
-                </form>
+    setLoading(true);
+
+    try {
+      const dataPayload = new FormData();
+      Object.keys(formData).forEach((key) => {
+        dataPayload.append(key, formData[key]);
+      });
+      if (fileImage) {
+        dataPayload.append('image', fileImage);
+      }
+
+      const res = await fetch('http://localhost:8080/admin/addproduct', {
+        method: 'POST',
+        body: dataPayload,
+      });
+
+      const resData = await res.json();
+      if (res.ok) {
+        setMsg('Book added to catalog successfully!');
+        setTimeout(() => navigate('/dashboard/bookslist'), 1500);
+      } else {
+        setError(resData.message || 'Error adding book');
+      }
+    } catch (err) {
+      setError('Server connection error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50/70 p-6 sm:p-10">
+      <div className="max-w-4xl mx-auto space-y-6">
+        
+        <div className="flex items-center gap-3">
+          <Link to="/dashboard/bookslist" className="p-2 bg-white rounded-xl border border-slate-200 text-slate-600 hover:text-slate-900">
+            <ArrowLeft className="w-4 h-4" />
+          </Link>
+          <div>
+            <h1 className="text-2xl font-black font-serif text-slate-900 tracking-tight">
+              Add New Book
+            </h1>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Publish a new literary title to the customer catalog.
+            </p>
+          </div>
+        </div>
+
+        {msg && (
+          <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl text-xs font-bold flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            <span>{msg}</span>
+          </div>
+        )}
+
+        {error && (
+          <div className="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl text-xs font-bold">
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-6">
+          
+          {/* Basic Info */}
+          <div className="space-y-4">
+            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Book Information</h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Book Title *</label>
+                <input
+                  type="text"
+                  required
+                  name="name"
+                  value={formData.name}
+                  onChange={handleChange}
+                  placeholder="e.g. Clean Architecture"
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Category *</label>
+                <select
+                  required
+                  name="category"
+                  value={formData.category}
+                  onChange={handleChange}
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500"
+                >
+                  {categories.map((c) => (
+                    <option key={c.id || c.category_name} value={c.category_name}>
+                      {c.category_name}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
-        </div>
-    )
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Author Name *</label>
+                <input
+                  type="text"
+                  required
+                  name="author"
+                  value={formData.author}
+                  onChange={handleChange}
+                  placeholder="e.g. Robert C. Martin"
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Publisher</label>
+                <input
+                  type="text"
+                  name="publisher"
+                  value={formData.publisher}
+                  onChange={handleChange}
+                  placeholder="e.g. Pearson Education"
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Pricing & Stock */}
+          <div className="pt-4 border-t border-slate-100 space-y-4">
+            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Pricing & Inventory</h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Selling Price (₹) *</label>
+                <input
+                  type="number"
+                  required
+                  name="price"
+                  value={formData.price}
+                  onChange={handleChange}
+                  placeholder="699"
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Original Price (₹)</label>
+                <input
+                  type="number"
+                  name="original_price"
+                  value={formData.original_price}
+                  onChange={handleChange}
+                  placeholder="999"
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Quantity Stock</label>
+                <input
+                  type="number"
+                  name="quantity"
+                  value={formData.quantity}
+                  onChange={handleChange}
+                  placeholder="20"
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Total Pages</label>
+                <input
+                  type="number"
+                  name="pages"
+                  value={formData.pages}
+                  onChange={handleChange}
+                  placeholder="350"
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Cover & Specs */}
+          <div className="pt-4 border-t border-slate-100 space-y-4">
+            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Cover Image & Metadata</h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Cover Image URL</label>
+                <input
+                  type="url"
+                  name="imageUrl"
+                  value={formData.imageUrl}
+                  onChange={handleChange}
+                  placeholder="https://images.unsplash.com/..."
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Or Upload Image File</label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => setFileImage(e.target.files[0])}
+                  className="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">ISBN-10</label>
+                <input
+                  type="text"
+                  name="isbn10"
+                  value={formData.isbn10}
+                  onChange={handleChange}
+                  placeholder="0132350882"
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">ISBN-13</label>
+                <input
+                  type="text"
+                  name="isbn13"
+                  value={formData.isbn13}
+                  onChange={handleChange}
+                  placeholder="9780132350884"
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Language</label>
+                <input
+                  type="text"
+                  name="langauge"
+                  value={formData.langauge}
+                  onChange={handleChange}
+                  placeholder="English"
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Book Description</label>
+              <textarea
+                rows="4"
+                name="description"
+                value={formData.description}
+                onChange={handleChange}
+                placeholder="Synopsis, themes, table of contents..."
+                className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500"
+              ></textarea>
+            </div>
+          </div>
+
+          <div className="pt-4 flex justify-end gap-3">
+            <Link
+              to="/dashboard/bookslist"
+              className="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50"
+            >
+              Cancel
+            </Link>
+            <button
+              type="submit"
+              disabled={loading}
+              className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors shadow-xs"
+            >
+              {loading ? 'Publishing...' : 'Publish Book to Catalog'}
+            </button>
+          </div>
+
+        </form>
+
+      </div>
+    </div>
+  );
 }

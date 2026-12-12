@@ -1,29 +1,25 @@
-import React from 'react'
-import { Link, useParams } from 'react-router-dom'
+import React, { useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import Loading from '../../../User/Component/Loading';
 
 export default function Deletebooks() {
-    const {id} = useParams();
-    async function deleteOneBook()
-    {
-        const URL = `http://localhost:8080/admin/deletebooks/${id}`;
-        const data = await fetch(URL,{
-            method : "DELETE",
+  const { id } = useParams();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    async function deleteOneBook() {
+      try {
+        await fetch(`http://localhost:8080/admin/deletebooks/${id}`, {
+          method: 'DELETE',
         });
-        const result = await data.json();
-        if(data.ok)
-        {
-            alert(result.message);
-            
-        }
-        else
-        {
-            alert(result.message);
-        }
+      } catch (e) {
+        console.error(e);
+      } finally {
+        navigate('/dashboard/bookslist');
+      }
     }
     deleteOneBook();
-  return (
-    <div>
-        <Link to="/dashboard/bookslist">List Books</Link>
-    </div>
-  )
+  }, [id, navigate]);
+
+  return <Loading />;
 }

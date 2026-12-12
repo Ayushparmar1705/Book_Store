@@ -1,17 +1,16 @@
-import React from 'react'
+import React, { useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import Loading from './Loading';
 
 export default function Logout() {
-    function LogoutFunction() {
+  const navigate = useNavigate();
+  const { logout } = useAuth();
 
-        localStorage.removeItem("token");
-        window.location.href = "/users/login"
+  useEffect(() => {
+    logout();
+    navigate('/users/login');
+  }, [logout, navigate]);
 
-
-    }
-    LogoutFunction();
-    return (
-        <div>
-
-        </div>
-    )
+  return <Loading />;
 }

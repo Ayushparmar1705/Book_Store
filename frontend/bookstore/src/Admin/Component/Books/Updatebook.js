@@ -1,170 +1,283 @@
-import React, { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import { ArrowLeft, Save, CheckCircle2 } from 'lucide-react';
+import Loading from '../../../User/Component/Loading';
 
 export default function Updatebook() {
-    const id = useParams().id;
-    const [categoryList, setCategoryList] = useState([]);
-    const [result, setResult] = useState("");
-    const [isbn10, setIsbn10] = useState("");
-    const [isbn13, setIsbn13] = useState("");
-    const [name, setName] = useState("");
-    const [category, setCategory] = useState("");
-    const [description, setDescription] = useState("");
-    const [price, setPrice] = useState("");
-    const [quantity, setQuantity] = useState("");
-    const [page, setPage] = useState("");
-    const [author, setAuthor] = useState("");
-    const [publisher, setPublisher] = useState("");
-    const [langauge, setLangauge] = useState("");
-    const [image, setImage] = useState("");
+  const { id } = useParams();
+  const navigate = useNavigate();
 
-    useEffect(() => {
-        async function Getcategory() {
-            console.log(result , image)
-            const URL = "http://localhost:8080/admin/listcategory";
-            try {
-                const data = await fetch(URL);
-                const result = await data.json();
+  const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [error, setError] = useState('');
 
+  const [formData, setFormData] = useState({
+    name: '',
+    category: '',
+    author: '',
+    publisher: '',
+    price: '',
+    original_price: '',
+    quantity: '',
+    pages: '',
+    isbn10: '',
+    isbn13: '',
+    langauge: 'English',
+    description: '',
+    image: '',
+  });
 
-                setCategoryList(result);
+  useEffect(() => {
+    async function loadData() {
+      setLoading(true);
+      try {
+        const [catRes, bookRes] = await Promise.all([
+          fetch('http://localhost:8080/admin/listcategory'),
+          fetch(`http://localhost:8080/admin/getonebooks/${id}`),
+        ]);
 
-            }
-            catch {
-                console.log("Error");
-            }
+        if (catRes.ok) setCategories(await catRes.json());
+        if (bookRes.ok) {
+          const b = await bookRes.json();
+          setFormData({
+            name: b.name || '',
+            category: b.category || '',
+            author: b.author || '',
+            publisher: b.publisher || '',
+            price: b.price || '',
+            original_price: b.original_price || '',
+            quantity: b.quantity || '',
+            pages: b.pages || '',
+            isbn10: b.isbn10 || '',
+            isbn13: b.isbn13 || '',
+            langauge: b.langauge || 'English',
+            description: b.description || '',
+            image: b.image || '',
+          });
         }
-
-        async function getOneBook() {
-            try {
-                const URL = `http://localhost:8080/admin/getonebooks/${id}`;
-                const data = await fetch(URL);
-                const result = await data.json();
-                setIsbn10(result.isbn10);
-                setIsbn13(result.isbn13);
-                setName(result.name);
-                setAuthor(result.author);
-                setPublisher(result.publisher);
-                setPrice(result.price);
-                setQuantity(result.quantity);
-                setPage(result.pages);
-                setDescription(result.description);
-                setCategory(result.category);
-                setLangauge(result.langauge);
-                setImage(result.image);
-                setResult(result);
-            }
-            catch {
-                console.log("Invalid error ");
-            }
-
-        }
-        getOneBook();
-        Getcategory();
-    }, [id])
-    async function updateBooks() {
-        const updateBookdata = {
-            "isbn10" : isbn10,
-            "isbn13" : isbn13,
-            "name" : name,
-            "category" : category,
-            "description" : description,
-            "price" : price,
-            "quantity" : quantity,
-            "pages" : page,
-            "author" : author,
-            "publisher" : publisher,
-            "langauge" : langauge,
-        }
-        const finaldata = JSON.stringify(updateBookdata);
-        const URL = `http://localhost:8080/admin/updatebooks/${id}`;
-        const data = await fetch(URL,
-            {
-                method : "POST",
-                headers : {
-                    "Content-Type" : "application/json",
-                },
-                body : finaldata
-            }
-        );
-        const result = await data.json();
-        if (data.ok) {
-            alert(result.message);
-        } else {
-            alert(result.message);
-        }
+      } catch (err) {
+        console.error('Error loading book:', err);
+      } finally {
+        setLoading(false);
+      }
     }
 
-    return (
-        <div>
-            <div className='w-[700px] shadow mt-[10px] m-auto text-center max-[900px]:flex flex-col max-[900px]:w-[100%] '>
-                <h1>UPDATE BOOK</h1>
-                <form onSubmit={updateBooks}>
-                    <table className='m-auto max-[900px]:w-[100%] '>
-                        <tbody>
-                            <tr className='max-[900px]:flex flex-col'>
-                                <td className='p-[10px]'><label>Book Isbn-10</label></td>
-                                <td className='p-[10px]'><input onChange={(e) => { setIsbn10(e.target.value) }} className='w-[400px] rounded-[10px] p-[10px] border-[2px] border-gray-50 focus:outline-none focus:border-gray-200 focus:transition  duration-300 ease-in-out' type='text' value={isbn10} placeholder='Enter book isbn 10' /></td>
-                            </tr>
-                            <tr className='max-[900px]:flex flex-col'>
-                                <td className='p-[10px]'><label>Book Isbn-13</label></td>
-                                <td className='p-[10px]'><input onChange={(e) => { setIsbn13(e.target.value) }} className='w-[400px] rounded-[10px] p-[10px] border-[2px] border-gray-50 focus:outline-none focus:border-gray-200 focus:transition  duration-300 ease-in-out' type='text' value={isbn13} placeholder='Enter book isbn 13' /></td>
-                            </tr>
-                            <tr className='max-[900px]:flex flex-col'>
-                                <td className='p-[10px]'><label>Book Name</label></td>
-                                <td className='p-[10px]'><input value={name} onChange={(e) => { setName(e.target.value) }} className='w-[400px] rounded-[10px] p-[10px] border-[2px] border-gray-200 focus:outline-none focus:border-gray-200 focus:transition  duration-300 ease-in-out' type='text' placeholder='Enter book name' /></td>
-                            </tr>
-                            <tr className='max-[900px]:flex flex-col'>
-                                <td className='p-[10px]'><label>Book Category</label></td>
-                                <td className='p-[10px]'>
-                                    <select onChange={(e) => { setCategory(e.target.value) }} className='w-[400px] rounded-[10px] p-[10px] border-[2px] border-gray-50 focus:outline-none focus:border-gray-200 focus:transition  duration-300 ease-in-out' defaultValue="">
-                                        <option value="" disabled>Select Category</option>
-                                        {
-                                            categoryList.map((data, index) => (
-                                                <option key={index} value={data.category_name}>{data.category_name}</option>
-                                            ))
-                                        }
-                                    </select></td>
-                            </tr>
+    loadData();
+  }, [id]);
 
-                            <tr className='max-[900px]:flex flex-col'>
-                          
-                                <td className='p-[10px]'><label>Book Description</label></td>
-                                <td className='p-[10px]'><textarea rows={5} cols={20} value={description} onChange={(e) => { setDescription(e.target.value) }} className='w-[400px] rounded-[10px] w-[200px] p-[10px] border-[2px] border-gray-50 focus:outline-none focus:border-gray-200 focus:transition  duration-300 ease-in-out' placeholder='Enter book description'></textarea></td>
-                            </tr>
-                            <tr className='max-[900px]:flex flex-col'>
-                                <td className='p-[10px]'><label>Book Price</label></td>
-                                <td className='p-[10px]'><input value={price} onChange={(e) => { setPrice(e.target.value) }} min={0} className='w-[400px] rounded-[10px] p-[10px] border-[2px] border-gray-50 focus:outline-none focus:border-gray-200 focus:transition  duration-300 ease-in-out' type='number' placeholder='Enter book price' /></td>
-                            </tr>
-                            <tr className='max-[900px]:flex flex-col'>
-                                <td className='p-[10px]'><label>Book Quantity</label></td>
-                                <td className='p-[10px]'><input value={quantity} onChange={(e) => { setQuantity(e.target.value) }} min={0} max={200} className='w-[400px] rounded-[10px] p-[10px] border-[2px] border-gray-50 focus:outline-none focus:border-gray-200 focus:transition  duration-300 ease-in-out' type='number' placeholder='Enter book quantity' /></td>
-                            </tr>
-                            <tr className='max-[900px]:flex flex-col'>
-                                <td className='p-[10px]'><label>Book Pages</label></td>
-                                <td className='p-[10px]'><input value={page} onChange={(e) => { setPage(e.target.value) }} className='w-[400px] rounded-[10px] p-[10px] border-[2px] border-gray-50 focus:outline-none focus:border-gray-200 focus:transition  duration-300 ease-in-out' type='number' placeholder='Enter book pages' /></td>
-                            </tr>
-                            <tr className='max-[900px]:flex flex-col'>
-                                <td className='p-[10px]'><label>Book Author</label></td>
-                                <td className='p-[10px]'><input value={author} onChange={(e) => { setAuthor(e.target.value) }} className='w-[400px] rounded-[10px] p-[10px] border-[2px] border-gray-50 focus:outline-none focus:border-gray-200 focus:transition  duration-300 ease-in-out' type='text' placeholder='Enter book author' /></td>
-                            </tr>
-                            <tr className='max-[900px]:flex flex-col'>
-                                <td className='p-[10px]'><label>Book Publisher</label></td>
-                                <td className='p-[10px]'><input value={publisher} onChange={(e) => { setPublisher(e.target.value) }} className='w-[400px] rounded-[10px] p-[10px] border-[2px] border-gray-50 focus:outline-none focus:border-gray-200 focus:transition  duration-300 ease-in-out' type='text' placeholder='Enter book publisher' /></td>
-                            </tr>
-                            <tr className='max-[900px]:flex flex-col'>
-                                <td className='p-[10px]'><label>Book Langauge</label></td>
-                                <td className='p-[10px]'><input value={langauge} onChange={(e) => { setLangauge(e.target.value) }} className='w-[400px] rounded-[10px] p-[10px] border-[2px] border-gray-50 focus:outline-none focus:border-gray-200 focus:transition  duration-300 ease-in-out' type='text' placeholder='Enter book Langauge' /></td>
-                            </tr>
-                            <tr className='max-[900px]:flex flex-col'>
-                                <td><label className='p-[10px]'>Book Image</label></td>
-                                <td><input onChange={(e) => { setImage(e.target.files[0]) }} className='p-[10px]' type='file' ></input></td>
-                            </tr>
-                        </tbody>
-                    </table>
-                    <button className='w-[300px] bg-slate-300 text-black hover:bg-black hover:text-white rounded-[10px] p-[10px]' type='submit'>UPDATE Book</button>
-                </form>
-            </div>
+  const handleChange = (e) => {
+    setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
+
+  const handleUpdate = async (e) => {
+    e.preventDefault();
+    setMsg('');
+    setError('');
+    setSaving(true);
+
+    try {
+      const res = await fetch(`http://localhost:8080/admin/updatebooks/${id}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
+      });
+
+      const resData = await res.json();
+      if (res.ok) {
+        setMsg('Book details updated successfully!');
+        setTimeout(() => navigate('/dashboard/bookslist'), 1500);
+      } else {
+        setError(resData.message || 'Failed to update book');
+      }
+    } catch (err) {
+      setError('Server error updating book');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) return <div className="py-24"><Loading /></div>;
+
+  return (
+    <div className="min-h-screen bg-slate-50/70 p-6 sm:p-10">
+      <div className="max-w-4xl mx-auto space-y-6">
+        
+        <div className="flex items-center gap-3">
+          <Link to="/dashboard/bookslist" className="p-2 bg-white rounded-xl border border-slate-200 text-slate-600 hover:text-slate-900">
+            <ArrowLeft className="w-4 h-4" />
+          </Link>
+          <div>
+            <h1 className="text-2xl font-black font-serif text-slate-900 tracking-tight">
+              Edit Book #{id}
+            </h1>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Modify catalog specifications, pricing, and stock count.
+            </p>
+          </div>
         </div>
-    )
+
+        {msg && (
+          <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl text-xs font-bold flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            <span>{msg}</span>
+          </div>
+        )}
+
+        {error && (
+          <div className="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl text-xs font-bold">
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleUpdate} className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-6">
+          
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Book Name *</label>
+              <input
+                type="text"
+                required
+                name="name"
+                value={formData.name}
+                onChange={handleChange}
+                className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Category *</label>
+              <select
+                required
+                name="category"
+                value={formData.category}
+                onChange={handleChange}
+                className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500"
+              >
+                {categories.map((c) => (
+                  <option key={c.id || c.category_name} value={c.category_name}>
+                    {c.category_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Author *</label>
+              <input
+                type="text"
+                required
+                name="author"
+                value={formData.author}
+                onChange={handleChange}
+                className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Publisher</label>
+              <input
+                type="text"
+                name="publisher"
+                value={formData.publisher}
+                onChange={handleChange}
+                className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Price (₹) *</label>
+              <input
+                type="number"
+                required
+                name="price"
+                value={formData.price}
+                onChange={handleChange}
+                className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Original Price (₹)</label>
+              <input
+                type="number"
+                name="original_price"
+                value={formData.original_price}
+                onChange={handleChange}
+                className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Stock Quantity</label>
+              <input
+                type="number"
+                name="quantity"
+                value={formData.quantity}
+                onChange={handleChange}
+                className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Pages</label>
+              <input
+                type="number"
+                name="pages"
+                value={formData.pages}
+                onChange={handleChange}
+                className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Cover Image URL</label>
+            <input
+              type="text"
+              name="image"
+              value={formData.image}
+              onChange={handleChange}
+              className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Description</label>
+            <textarea
+              rows="4"
+              name="description"
+              value={formData.description}
+              onChange={handleChange}
+              className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500"
+            ></textarea>
+          </div>
+
+          <div className="pt-4 flex justify-end gap-3">
+            <Link
+              to="/dashboard/bookslist"
+              className="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50"
+            >
+              Cancel
+            </Link>
+            <button
+              type="submit"
+              disabled={saving}
+              className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors flex items-center gap-1.5"
+            >
+              <Save className="w-4 h-4" />
+              <span>{saving ? 'Saving Changes...' : 'Save Updates'}</span>
+            </button>
+          </div>
+
+        </form>
+
+      </div>
+    </div>
+  );
 }

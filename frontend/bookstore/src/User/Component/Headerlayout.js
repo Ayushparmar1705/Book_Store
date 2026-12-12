@@ -1,9 +1,9 @@
 import React from "react";
 import Header from "./Header";
-const Headerlayout = ({children})=>{
+const Headerlayout = ({ children }) => {
     return (
         <>
-            <Header data = "Bookstore"/>
+            <Header data="Bookstore" />
             {children}
         </>
     )
